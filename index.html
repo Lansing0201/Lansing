@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketing Expenses Allocation · 多维表格 (June 2026)</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --border:#e5e6eb; --text:#1d2129;
+    --muted:#86909c; --primary:#3370ff; --primary-soft:#e8f0ff;
+    --nsw:#378ADD; --vic:#7F77DD; --qld:#1D9E75; --danger:#f53f3f;
+    --row-hover:#f2f6ff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--text);font-size:13px;}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 22px 60px;}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
+  header h1{font-size:19px;margin:0;font-weight:650;}
+  .sub{color:var(--muted);font-size:12px;}
+  .tag{display:inline-block;background:var(--primary-soft);color:var(--primary);
+       border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0;}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:13px 15px;}
+  .kpi .lbl{color:var(--muted);font-size:11px;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .kpi .val{font-size:20px;font-weight:700;letter-spacing:.3px;}
+  .kpi .pct{font-size:12px;color:var(--muted);margin-top:2px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.nsw{background:var(--nsw);} .dot.vic{background:var(--vic);} .dot.qld{background:var(--qld);}
+  .bar{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--nsw) 0,var(--nsw) var(--p),var(--vic) var(--p),var(--vic) var(--p2),var(--qld) var(--p2));margin-top:8px;}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);
+           border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
+  .toolbar input,.toolbar select{font-size:13px;padding:7px 10px;border:1px solid var(--border);
+           border-radius:7px;background:#fff;color:var(--text);}
+  .toolbar input[type=text]{min-width:200px;}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+  .seg button{border:0;background:#fff;padding:7px 13px;cursor:pointer;font-size:13px;color:var(--text);}
+  .seg button.active{background:var(--primary);color:#fff;}
+  .spacer{flex:1;}
+  .btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer;font-size:13px;}
+  .btn:hover{background:#f2f3f5;}
+  .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto;}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}
+  th,td{padding:9px 11px;text-align:right;border-bottom:1px solid #f0f1f3;white-space:nowrap;}
+  th{position:sticky;top:0;background:#fafbfc;color:var(--muted);font-weight:600;font-size:11px;
+     cursor:pointer;user-select:none;text-align:right;z-index:2;}
+  th.l,td.l{text-align:left;}
+  tbody tr:hover{background:var(--row-hover);}
+  td.editable{background:#fffdf5;cursor:text;}
+  td.editable:focus{outline:2px solid var(--primary);background:#fff;}
+  .neg{color:var(--danger);font-weight:600;}
+  .grp-head{background:#fafbfc;font-weight:700;text-align:left;color:var(--text);}
+  .grp-head td{border-bottom:2px solid var(--border);}
+  .foot{color:var(--muted);font-size:11px;margin-top:10px;line-height:1.7;}
+  .donut-wrap{display:flex;gap:26px;align-items:center;padding:18px 20px;}
+  .legend div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;}
+  .legend b{font-variant-numeric:tabular-nums;}
+  .stateview .card{padding:0;}
+  h3.vh{font-size:14px;margin:18px 0 8px;}
+  .pill{font-size:11px;padding:1px 7px;border-radius:10px;background:#f2f3f5;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Marketing Expenses Allocation</h1>
+    <span class="tag">多维表格 · June 2026</span>
+    <span class="sub">Remarkable Living Pty Ltd · 1–30 Jun 2026 · 飞书 Bitable 配额受限，本地完整版</span>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="toolbar">
+    <div class="seg" id="viewSeg">
+      <button data-v="table" class="active">表格视图</button>
+      <button data-v="state">州汇总视图</button>
+      <button data-v="vendor">供应商视图</button>
+      <button data-v="sales">销售汇总</button>
+    </div>
+    <input type="text" id="search" placeholder="搜索 描述 / 供应商 / 参考号…">
+    <select id="filterContact"><option value="">全部供应商</option></select>
+    <span class="spacer"></span>
+    <button class="btn primary" id="expCsv">导出 CSV（飞书导入）</button>
+    <button class="btn" id="expXlsx">导出 Excel</button>
+  </div>
+
+  <div id="main"></div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = {"rows": [{"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - pending", "ref": "L54181.1", "debit": 5258.06, "nswPct": 0.3333, "nswAmt": 1752.51, "vicPct": 0.3333, "vicAmt": 1752.51, "qldPct": 0.3334, "qldAmt": 1753.04, "total": 5258.06}, {"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - Publisher Commissions", "ref": "P54181.3", "debit": 2468.62, "nswPct": 0.3333, "nswAmt": 822.79, "vicPct": 0.3333, "vicAmt": 822.79, "qldPct": 0.3334, "qldAmt": 823.04, "total": 2468.62}, {"date": "2026-06-01", "contact": "", "desc": "Prepayment Expenses of online marketing into Feb26 to Jan27 from ActiveCampaign annual subscription", "ref": "#87159", "debit": 789.45, "nswPct": 0.3333, "nswAmt": 263.12, "vicPct": 0.3333, "vicAmt": 263.12, "qldPct": 0.3334, "qldAmt": 263.2, "total": 789.44}, {"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - Total Basic Tracking Fees, Monthly Service Fees (April 2026)", "ref": "L54181.2", "debit": 500.0, "nswPct": 0.3333, "nswAmt": 166.65, "vicPct": 0.3333, "vicAmt": 166.65, "qldPct": 0.3334, "qldAmt": 166.7, "total": 500.0}, {"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - Strategic Launch Package, Monthly Service Fees (April 2026)", "ref": "L54181.2", "debit": 2500.0, "nswPct": 0.3333, "nswAmt": 833.25, "vicPct": 0.3333, "vicAmt": 833.25, "qldPct": 0.3334, "qldAmt": 833.5, "total": 2500.0}, {"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - Total Basic Tracking Fees, Monthly Service Fees (May 2026)", "ref": "L54181.3", "debit": 500.0, "nswPct": 0.3333, "nswAmt": 166.65, "vicPct": 0.3333, "vicAmt": 166.65, "qldPct": 0.3334, "qldAmt": 166.7, "total": 500.0}, {"date": "2026-06-01", "contact": "", "desc": "Prepayment Expenses of online marketing into Mar26 to Feb28 from Godaddy domain fee (.NZ (.CO.NZ))", "ref": "#87158", "debit": 7.39, "nswPct": 0.3333, "nswAmt": 2.46, "vicPct": 0.3333, "vicAmt": 2.46, "qldPct": 0.3334, "qldAmt": 2.46, "total": 7.38}, {"date": "2026-06-01", "contact": "", "desc": "Rakuten Marketing Australia - Strategic Launch Package, Monthly Service Fees (May 2026)", "ref": "L54181.3", "debit": 2500.0, "nswPct": 0.3333, "nswAmt": 833.25, "vicPct": 0.3333, "vicAmt": 833.25, "qldPct": 0.3334, "qldAmt": 833.5, "total": 2500.0}, {"date": "2026-06-02", "contact": "ActiveCampaign", "desc": "ActiveCampaign - ActiveCampaign and Pipelines", "ref": "", "debit": 496.46, "nswPct": 0.3333, "nswAmt": 165.47, "vicPct": 0.3333, "vicAmt": 165.47, "qldPct": 0.3334, "qldAmt": 165.52, "total": 496.46}, {"date": "2026-06-02", "contact": "ActiveCampaign", "desc": "ActiveCampaign - ActiveCampaign and Pipelines", "ref": "", "debit": 5472.39, "nswPct": 0.3333, "nswAmt": 1823.95, "vicPct": 0.3333, "vicAmt": 1823.95, "qldPct": 0.3334, "qldAmt": 1824.49, "total": 5472.39}, {"date": "2026-06-04", "contact": "WWW.FEEDONOMICS.COM", "desc": "WWW.FEEDONOMICS.COM", "ref": "", "debit": 1480.09, "nswPct": 0.3333, "nswAmt": 493.31, "vicPct": 0.3333, "vicAmt": 493.31, "qldPct": 0.3334, "qldAmt": 493.46, "total": 1480.08}, {"date": "2026-06-08", "contact": "MSFT Advertising", "desc": "MSFT Advertising - Remarkable Outdoor Living - Bing", "ref": "", "debit": 1561.83, "nswPct": 0.162592, "nswAmt": 253.94, "vicPct": 0.287955, "vicAmt": 449.74, "qldPct": 0.549453, "qldAmt": 858.15, "total": 1561.83}, {"date": "2026-06-11", "contact": "i=Change", "desc": "i=Change - i=Change fee", "ref": "i=Change- May 2026 Remarkable Outdoor Living", "debit": 29.0, "nswPct": 0.3333, "nswAmt": 9.67, "vicPct": 0.3333, "vicAmt": 9.67, "qldPct": 0.3334, "qldAmt": 9.67, "total": 29.01}, {"date": "2026-06-16", "contact": "REACTIFY", "desc": "REACTIFY - Reactify Search Recurring", "ref": "", "debit": 482.64, "nswPct": 0.3333, "nswAmt": 160.86, "vicPct": 0.3333, "vicAmt": 160.86, "qldPct": 0.3334, "qldAmt": 160.91, "total": 482.63}, {"date": "2026-06-22", "contact": "ActiveCampaign", "desc": "ActiveCampaign - refund of ActiveCampaign and Pipelines (paid on 2/6/2026)", "ref": "refund of ActiveCampaign and Pipelines (paid on 2/6/2026)", "debit": -5472.39, "nswPct": 0.3333, "nswAmt": -1823.95, "vicPct": 0.3333, "vicAmt": -1823.95, "qldPct": 0.3334, "qldAmt": -1824.49, "total": -5472.39}, {"date": "2026-06-23", "contact": "GORGIAS INC", "desc": "GORGIAS INC - automate & helpdesk", "ref": "", "debit": 58.97, "nswPct": 0.3333, "nswAmt": 19.65, "vicPct": 0.3333, "vicAmt": 19.65, "qldPct": 0.3334, "qldAmt": 19.66, "total": 58.96}, {"date": "2026-06-24", "contact": "SHOPIFY", "desc": "SHOPIFY - Apps and platform fees", "ref": "548136891", "debit": 3229.7, "nswPct": 0.162592, "nswAmt": 525.12, "vicPct": 0.287955, "vicAmt": 930.01, "qldPct": 0.549453, "qldAmt": 1774.57, "total": 3229.7}, {"date": "2026-06-24", "contact": "Semrush Inc.", "desc": "Semrush Inc. - SEO Pro 1 month Recurring", "ref": "", "debit": 272.65, "nswPct": 0.3333, "nswAmt": 90.87, "vicPct": 0.3333, "vicAmt": 90.87, "qldPct": 0.3334, "qldAmt": 90.9, "total": 272.64}, {"date": "2026-06-26", "contact": "REVIEWS.io PTY Ltd", "desc": "REVIEWS.io PTY Ltd - REVIEWS.io PTY Ltd", "ref": "REVIEWS.IO", "debit": 150.0, "nswPct": 0.3333, "nswAmt": 49.99, "vicPct": 0.3333, "vicAmt": 49.99, "qldPct": 0.3334, "qldAmt": 50.01, "total": 149.99}, {"date": "2026-06-30", "contact": "Facebook", "desc": "Facebook - Facebook for June 2026", "ref": "253443036", "debit": 20812.87, "nswPct": 0.162592, "nswAmt": 3384.01, "vicPct": 0.287955, "vicAmt": 5993.17, "qldPct": 0.549453, "qldAmt": 11435.69, "total": 20812.87}, {"date": "2026-06-30", "contact": "Google", "desc": "", "ref": "", "debit": 16021.09, "nswPct": 0.162592, "nswAmt": 2604.9, "vicPct": 0.287955, "vicAmt": 4613.35, "qldPct": 0.549453, "qldAmt": 8802.84, "total": 16021.09}]};
+const SS = {"rows": [{"state": "NSW AXD", "group": "NSW", "sales": 102226.88, "fulfilledPct": 0.7018, "exlGst": 8841.63, "inclGst": 9725.79, "salesPct": 0.1626}, {"state": "NSW PMB", "group": "NSW", "sales": 43437.86, "fulfilledPct": 0.2982, "exlGst": 3756.87, "inclGst": 4132.56, "salesPct": 0.1626}, {"state": "QLD FVL", "group": "QLD", "sales": 206584.46, "fulfilledPct": 0.4197, "exlGst": 12046.86, "inclGst": 13251.55, "salesPct": 0.5495}, {"state": "QLD MCY", "group": "QLD", "sales": 159534.15, "fulfilledPct": 0.3241, "exlGst": 9302.81, "inclGst": 10233.09, "salesPct": 0.5495}, {"state": "QLD BDL", "group": "QLD", "sales": 126130.62, "fulfilledPct": 0.2562, "exlGst": 7353.84, "inclGst": 8089.22, "salesPct": 0.5495}, {"state": "VIC", "group": "VIC", "sales": 143598.53, "fulfilledPct": 0.5566, "exlGst": 9916.83, "inclGst": 10908.51, "salesPct": 0.288}, {"state": "BHI", "group": "VIC", "sales": 114377.77, "fulfilledPct": 0.4434, "exlGst": 7899.97, "inclGst": 8689.97, "salesPct": 0.288}, {"state": "Total", "group": "", "sales": 895890.27, "fulfilledPct": 1.0, "exlGst": 59118.81, "inclGst": 65030.69, "salesPct": 1.0}]};
+const S = { rows: JSON.parse(JSON.stringify(D.rows)), view:"table", search:"", contact:"", sortKey:"date", sortDir:1 };
+const COLS = [
+  {k:"date",t:"Date",l:1}, {k:"contact",t:"Contact",l:1}, {k:"desc",t:"Description",l:1},
+  {k:"ref",t:"Reference",l:1}, {k:"debit",t:"Debit (AUD)"},
+  {k:"nswPct",t:"NSW %"}, {k:"nswAmt",t:"NSW $"},
+  {k:"vicPct",t:"VIC %"}, {k:"vicAmt",t:"VIC $"},
+  {k:"qldPct",t:"QLD %"}, {k:"qldAmt",t:"QLD $"},
+  {k:"total",t:"Total Allocated"}
+];
+const fmt$ = v => "$"+Number(v).toLocaleString("en-AU",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtP = v => (Number(v)*100).toFixed(2)+"%";
+const recompute = r => { r.nswAmt=+(r.debit*r.nswPct).toFixed(2); r.vicAmt=+(r.debit*r.vicPct).toFixed(2);
+  r.qldAmt=+(r.debit*r.qldPct).toFixed(2); r.total=+(r.nswAmt+r.vicAmt+r.qldAmt).toFixed(2); };
+const kpis = () => { const d=S.rows; return {
+  debit:d.reduce((a,r)=>a+r.debit,0), nsw:d.reduce((a,r)=>a+r.nswAmt,0),
+  vic:d.reduce((a,r)=>a+r.vicAmt,0), qld:d.reduce((a,r)=>a+r.qldAmt,0) }; };
+
+function renderKPIs(){
+  const k=kpis(); const tot=k.debit||1;
+  const p=(v)=>(v/tot*100).toFixed(1);
+  document.getElementById("kpis").innerHTML = `
+   <div class="kpi"><div class="lbl">总支出 Debit (AUD)</div><div class="val">${fmt$(k.debit)}</div><div class="pct">${S.rows.length} 笔交易</div></div>
+   <div class="kpi"><div class="lbl"><span class="dot nsw"></span>NSW 分配</div><div class="val">${fmt$(k.nsw)}</div><div class="pct">占比 ${p(k.nsw)}%</div>
+     <div class="bar" style="--p:${p(k.nsw)}%;--p2:${p(k.nsw)}%"></div></div>
+   <div class="kpi"><div class="lbl"><span class="dot vic"></span>VIC 分配</div><div class="val">${fmt$(k.vic)}</div><div class="pct">占比 ${p(k.vic)}%</div>
+     <div class="bar" style="--p:${p(k.nsw)}%;--p2:${(+p(k.nsw)+ +p(k.vic))}%"></div></div>
+   <div class="kpi"><div class="lbl"><span class="dot qld"></span>QLD 分配</div><div class="val">${fmt$(k.qld)}</div><div class="pct">占比 ${p(k.qld)}%</div>
+     <div class="bar" style="--p:${p(k.nsw)}%;--p2:${(+p(k.nsw)+ +p(k.vic))}%"></div></div>`;
+}
+
+function renderSalesKPIs(){
+  const total = SS.rows[SS.rows.length-1].sales || 1;
+  const nsw = SS.rows.filter(r=>r.group==='NSW').reduce((a,r)=>a+r.sales,0);
+  const vic = SS.rows.filter(r=>r.group==='VIC').reduce((a,r)=>a+r.sales,0);
+  const qld = SS.rows.filter(r=>r.group==='QLD').reduce((a,r)=>a+r.sales,0);
+  const p = v => (v/total*100).toFixed(1);
+  document.getElementById("kpis").innerHTML = `
+   <div class="kpi"><div class="lbl">总 Sales ex GST</div><div class="val">${fmt$(total)}</div><div class="pct">7 个门店/区域</div></div>
+   <div class="kpi"><div class="lbl"><span class="dot nsw"></span>NSW 销售</div><div class="val">${fmt$(nsw)}</div><div class="pct">占比 ${p(nsw)}%</div>
+     <div class="bar" style="--p:${p(nsw)}%;--p2:${p(nsw)}%"></div></div>
+   <div class="kpi"><div class="lbl"><span class="dot vic"></span>VIC 销售</div><div class="val">${fmt$(vic)}</div><div class="pct">占比 ${p(vic)}%</div>
+     <div class="bar" style="--p:${p(nsw)}%;--p2:${(+p(nsw)+ +p(vic))}%"></div></div>
+   <div class="kpi"><div class="lbl"><span class="dot qld"></span>QLD 销售</div><div class="val">${fmt$(qld)}</div><div class="pct">占比 ${p(qld)}%</div>
+     <div class="bar" style="--p:${p(nsw)}%;--p2:${(+p(nsw)+ +p(vic))}%"></div></div>`;
+}
+function renderSales(){
+  const cols=[
+    {k:"state",t:"State",l:1},{k:"group",t:"Group",l:1},
+    {k:"sales",t:"Sales ex GST Amount"},{k:"fulfilledPct",t:"Fulfilled Sales %"},
+    {k:"exlGst",t:"Exl GST Marketing Amount"},{k:"inclGst",t:"Incl GST Marketing Amount"},
+    {k:"salesPct",t:"Sales Percentage"}
+  ];
+  const h="<tr>"+cols.map(c=>`<th class="${c.l?'l':''}">${c.t}</th>`).join("")+"</tr>";
+  const b=SS.rows.map(r=>{
+    const totalRow = r.state==='Total';
+    return "<tr style='"+(totalRow?"font-weight:700;background:#fafbfc":"")+"'>"+cols.map(c=>{
+      const v=r[c.k];
+      if(c.k==='state'||c.k==='group') return `<td class="l">${v||""}</td>`;
+      if(c.k.endsWith('Pct')) return `<td>${fmtP(v)}</td>`;
+      return `<td>${fmt$(v)}</td>`;
+    }).join("")+"</tr>";
+  }).join("");
+  document.getElementById("main").innerHTML=`<div class="card"><table><thead>${h}</thead><tbody>${b}</tbody></table></div>`;
+}
+function filtered(){
+  let r=S.rows.slice();
+  if(S.contact) r=r.filter(x=>x.contact===S.contact);
+  if(S.search){ const q=S.search.toLowerCase();
+    r=r.filter(x=>(x.desc+" "+x.contact+" "+x.ref).toLowerCase().includes(q)); }
+  const k=S.sortKey, dir=S.sortDir;
+  r.sort((a,b)=>{ let x=a[k],y=b[k]; if(typeof x==="string"){x=x.toLowerCase();y=y.toLowerCase();}
+    return (x<y?-1:x>y?1:0)*dir; });
+  return r;
+}
+function cell(r,k){
+  const v=r[k]; if(k==="debit") return `<td class="editable l" data-id="${r._id}" data-f="debit">${fmt$(v)}</td>`;
+  if(k==="nswPct"||k==="vicPct"||k==="qldPct") return `<td class="editable" data-id="${r._id}" data-f="${k}">${fmtP(v)}</td>`;
+  if(k==="date"||k==="contact"||k==="desc"||k==="ref") return `<td class="l">${v||""}</td>`;
+  if(k==="total") return `<td class="${v<0?'neg':''}">${fmt$(v)}</td>`;
+  return `<td class="${v<0?'neg':''}">${fmt$(v)}</td>`;
+}
+function renderTable(){
+  const r=filtered(); S.rows.forEach((x,i)=>x._id=i);
+  let h="<tr>"+COLS.map(c=>`<th class="${c.l?'l':''}" data-sort="${c.k}">${c.t}${S.sortKey===c.k?(S.sortDir>0?' ▲':' ▼'):''}</th>`).join("")+"</tr>";
+  let b="";
+  r.forEach((x)=>{ b+="<tr>"+COLS.map(c=>cell(x,c.k)).join("")+"</tr>"; });
+  document.getElementById("main").innerHTML=`<div class="card"><table><thead>${h}</thead><tbody>${b}</tbody></table></div>`;
+  bindEdit();
+  document.querySelectorAll("th[data-sort]").forEach(th=>th.onclick=()=>{ const k=th.dataset.sort;
+    if(S.sortKey===k) S.sortDir*=-1; else {S.sortKey=k;S.sortDir=1;} renderTable(); });
+}
+function renderState(){
+  const k=kpis(); const tot=k.debit||1;
+  const data=[["NSW",k.nsw,"--nsw"],["VIC",k.vic,"--vic"],["QLD",k.qld,"--qld"]];
+  const cx=90,cy=90,R=72; let acc=0; let segs="";
+  data.forEach(([n,v])=>{ const a0=acc/ tot*2*Math.PI - Math.PI/2; acc+=v;
+    const a1=acc/ tot*2*Math.PI - Math.PI/2;
+    const x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+    const large=(a1-a0)>Math.PI?1:0;
+    segs+=`<path d="M${cx} ${cy} L${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} Z" fill="var(${n==='NSW'?'--nsw':n==='VIC'?'--vic':'--qld'})"/>`; });
+  const legend=data.map(([n,v])=>`<div><span class="dot ${n.toLowerCase()}"></span> ${n} &nbsp; <b>${fmt$(v)}</b> &nbsp; <span class="pill">${(v/tot*100).toFixed(2)}%</span></div>`).join("");
+  const tbl=`<div class="card"><table><thead><tr><th class="l">State</th><th>Allocated (AUD)</th><th>% of Total</th></tr></thead><tbody>
+    ${data.map(([n,v])=>`<tr><td class="l"><span class="dot ${n.toLowerCase()}"></span> ${n}</td><td>${fmt$(v)}</td><td>${(v/tot*100).toFixed(2)}%</td></tr>`).join("")}
+    <tr style="font-weight:700"><td class="l">Total</td><td>${fmt$(k.debit)}</td><td>100.00%</td></tr></tbody></table></div>`;
+  document.getElementById("main").innerHTML=`<div class="stateview"><div class="card"><div class="donut-wrap">
+     <svg width="180" height="180" viewBox="0 0 180 180">${segs}<circle cx="90" cy="90" r="42" fill="#fff"/></svg>
+     <div class="legend">${legend}</div></div></div>
+     <h3 class="vh">各州分配明细</h3>${tbl}</div>`;
+}
+function renderVendor(){
+  const map={}; filtered().forEach(r=>{ const c=r.contact||"(未注明)"; (map[c]=map[c]||[]).push(r); });
+  let html="";
+  Object.keys(map).sort().forEach(c=>{ const rs=map[c];
+    const d=rs.reduce((a,r)=>a+r.debit,0), n=rs.reduce((a,r)=>a+r.nswAmt,0),
+          v=rs.reduce((a,r)=>a+r.vicAmt,0), q=rs.reduce((a,r)=>a+r.qldAmt,0);
+    html+=`<tr class="grp-head"><td class="l" colspan="5">${c} &nbsp;<span class="pill">${rs.length} 笔</span></td>
+      <td>${fmt$(d)}</td><td colspan="2"></td><td>${fmt$(n)}</td><td></td><td>${fmt$(v)}</td><td></td><td>${fmt$(q)}</td><td>${fmt$(d)}</td></tr>`;
+    rs.forEach(r=>{ html+="<tr>"+COLS.map(c2=>cell(r,c2.k)).join("")+"</tr>"; });
+  });
+  document.getElementById("main").innerHTML=`<div class="card"><table><thead><tr>
+    ${COLS.map(c=>`<th class="${c.l?'l':''}" data-sort="${c.k}">${c.t}</th>`).join("")}</tr></thead><tbody>${html}</tbody></table></div>`;
+  bindEdit();
+  document.querySelectorAll("th[data-sort]").forEach(th=>th.onclick=()=>{ const k=th.dataset.sort;
+    if(S.sortKey===k) S.sortDir*=-1; else {S.sortKey=k;S.sortDir=1;} renderVendor(); });
+}
+function bindEdit(){
+  document.querySelectorAll("td.editable").forEach(td=>{
+    td.onblur=()=>{ const id=+td.dataset.id, f=td.dataset.f;
+      let val=td.textContent.replace(/[$,%\s]/g,"");
+      val=parseFloat(val); if(isNaN(val)) return;
+      if(f.endsWith("Pct")) val=val/100;
+      const row=S.rows[id]; row[f]=val; recompute(row);
+      renderKPIs(); if(S.view==="table")renderTable(); else if(S.view==="vendor")renderVendor(); else renderState();
+    };
+    td.onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();td.blur();} };
+  });
+}
+function render(){
+  if(S.view==="sales"){ renderSalesKPIs(); renderSales(); }
+  else { renderKPIs(); if(S.view==="table")renderTable(); else if(S.view==="state")renderState(); else renderVendor(); }
+  document.getElementById("foot").innerHTML=
+    `本地完整多维表格 · 明细表 12 字段 / 21 行（含 4 公式列）· 销售汇总表 7 字段 / 8 行（含 3 组州占比）· 可直接编辑，公式列自动重算。<br>
+     云端表 app_token=<code>AKiFbg5Q0anQTYs1e6sjJpGPpcd</code> 因飞书 Bitable API 月度配额耗尽（99991403）暂不可写；配额恢复后用 <code>push_to_feishu.py</code> 一键补写。`;
+}
+// toolbar wiring
+document.querySelectorAll("#viewSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#viewSeg button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); S.view=b.dataset.v; render(); });
+document.getElementById("search").oninput=e=>{ S.search=e.target.value; render(); };
+const fc=document.getElementById("filterContact");
+[...new Set(D.rows.map(r=>r.contact).filter(Boolean))].sort().forEach(c=>{ const o=document.createElement("option");o.value=c;o.textContent=c;fc.appendChild(o); });
+fc.onchange=e=>{ S.contact=e.target.value; render(); };
+function download(name,content,type){ const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); }
+document.getElementById("expCsv").onclick=()=>{
+  const head=["Date","Contact","Description","Reference","Debit_AUD","NSW_Pct","NSW_Amount","VIC_Pct","VIC_Amount","QLD_Pct","QLD_Amount","Total_Allocated"];
+  const lines=[head.join(",")]; D.rows.forEach(r=>lines.push([r.date,r.contact,r.desc,r.ref,r.debit,
+    r.nswPct,r.nswAmt,r.vicPct,r.vicAmt,r.qldPct,r.qldAmt,r.total].map(v=>`"${v}"`).join(",")));
+  download("Marketing_Expenses_Allocation_June26.csv",lines.join("\n"),"text/csv"); };
+document.getElementById("expXlsx").onclick=()=>alert("Excel 导入版已生成为 Marketing_Expenses_Allocation_June26_Values.xlsx，请直接使用该文件导入飞书。");
+render();
+</script>
+</body>
+</html>
