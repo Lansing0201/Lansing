@@ -126,10 +126,10 @@ function renderKPIs(){
      <div class="bar" style="--p:${p(k.nsw)}%;--p2:${(+p(k.nsw)+ +p(k.vic))}%"></div></div>`;
 }
 function renderSalesKPIs(){
-  const total = SS.rows[SS.rows.length-1].sales || 1;
-  const nsw = SS.rows.filter(r=>r.group==='NSW').reduce((a,r)=>a+r.sales,0);
-  const vic = SS.rows.filter(r=>r.group==='VIC').reduce((a,r)=>a+r.sales,0);
-  const qld = SS.rows.filter(r=>r.group==='QLD').reduce((a,r)=>a+r.sales,0);
+  const total = SS.rows[SS.rows.length-1].Sales_ex_GST_Amount || 1;
+  const nsw = SS.rows.filter(r=>r.Group==='NSW').reduce((a,r)=>a+r.Sales_ex_GST_Amount,0);
+  const vic = SS.rows.filter(r=>r.Group==='VIC').reduce((a,r)=>a+r.Sales_ex_GST_Amount,0);
+  const qld = SS.rows.filter(r=>r.Group==='QLD').reduce((a,r)=>a+r.Sales_ex_GST_Amount,0);
   const p = v => (v/total*100).toFixed(1);
   document.getElementById("kpis").innerHTML = `
    <div class="kpi"><div class="lbl">总 Sales ex GST</div><div class="val">${fmt$(total)}</div><div class="pct">${SS.rows.length-1} 个门店/区域</div></div>
@@ -142,18 +142,18 @@ function renderSalesKPIs(){
 }
 function renderSales(){
   const cols=[
-    {k:"state",t:"State",l:1},{k:"group",t:"Group",l:1},
-    {k:"sales",t:"Sales ex GST Amount"},{k:"fulfilledPct",t:"Fulfilled Sales %"},
-    {k:"exlGst",t:"Exl GST Marketing Amount"},{k:"inclGst",t:"Incl GST Marketing Amount"},
-    {k:"salesPct",t:"Sales Percentage"}
+    {k:"State",t:"State",l:1},{k:"Group",t:"Group",l:1},
+    {k:"Sales_ex_GST_Amount",t:"Sales ex GST Amount"},{k:"Fulfilled_Sales_Pct",t:"Fulfilled Sales %"},
+    {k:"Exl_GST_Marketing_Amount",t:"Exl GST Marketing Amount"},{k:"Incl_GST_Marketing_Amount",t:"Incl GST Marketing Amount"},
+    {k:"Sales_Percentage",t:"Sales Percentage"}
   ];
   const h="<tr>"+cols.map(c=>`<th class="${c.l?'l':''}">${c.t}</th>`).join("")+"</tr>";
   const b=SS.rows.map(r=>{
-    const totalRow = r.state==='Total';
+    const totalRow = r.State==='Total';
     return "<tr style='"+(totalRow?"font-weight:700;background:#fafbfc":"")+"'>"+cols.map(c=>{
       const v=r[c.k];
-      if(c.k==='state'||c.k==='group') return `<td class="l">${v||""}</td>`;
-      if(c.k.endsWith('Pct')) return `<td>${fmtP(v)}</td>`;
+      if(c.k==='State'||c.k==='Group') return `<td class="l">${v||""}</td>`;
+      if(c.k.includes('Pct') || c.k.includes('Percentage')) return `<td>${fmtP(v)}</td>`;
       return `<td>${fmt$(v)}</td>`;
     }).join("")+"</tr>";
   }).join("");
